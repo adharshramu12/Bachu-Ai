@@ -168,10 +168,12 @@ export function useMissionStream(missionId: string, enabled: boolean) {
     closedByUs.current = false;
     let ws: WebSocket | null = null;
     let retry: ReturnType<typeof setTimeout> | undefined;
+    let attempts = 0;
 
     const connect = () => {
       ws = new WebSocket(missionWsUrl(missionId));
       ws.onopen = () => {
+        attempts = 0;
         setConnected(true);
         setState(initialState()); // replay rebuilds from scratch
       };
@@ -185,7 +187,12 @@ export function useMissionStream(missionId: string, enabled: boolean) {
       };
       ws.onclose = () => {
         setConnected(false);
-        if (!closedByUs.current) retry = setTimeout(connect, 1500);
+        if (!closedByUs.current) {
+          attempts += 1;
+          // Exponential backoff (1.5s → max 10s) so a down backend isn't hammered.
+          const delay = Math.min(1500 * 2 ** (attempts - 1), 10_000);
+          retry = setTimeout(connect, delay);
+        }
       };
       ws.onerror = () => ws?.close();
     };

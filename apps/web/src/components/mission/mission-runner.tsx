@@ -40,7 +40,9 @@ export function MissionRunner({ missionId }: { missionId: string }) {
 
   const status = state.status ?? mission.data?.status ?? "draft";
   const isRunning = RUNNING.has(status);
-  const started = state.status !== null || isRunning;
+  // Render the run view if it's live OR if a previous run already produced state.
+  const started =
+    state.status !== null || isRunning || (mission.data ? mission.data.status !== "draft" : false);
   const startLabel = ["completed", "failed", "rejected"].includes(status)
     ? "Run again"
     : "Start mission";

@@ -37,28 +37,49 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), DEFAULT_REQUEST_TIMEOUT_MS);
 
+  let res: Response;
   try {
-    const res = await fetch(`${env.NEXT_PUBLIC_API_BASE_URL}${path}`, {
+    res = await fetch(`${env.NEXT_PUBLIC_API_BASE_URL}${path}`, {
       ...init,
       headers: { "content-type": "application/json", ...(init?.headers ?? {}) },
       signal: controller.signal,
       cache: "no-store",
     });
-
-    const body = (await res.json()) as ApiResponse<T>;
-    if (!body.ok) {
-      const detail = body.error.detail ? `: ${body.error.detail}` : "";
-      throw new ApiClientError(
-        body.error.status,
-        body.error.type,
-        `${body.error.title}${detail}`,
-        body.error.issues,
-      );
-    }
-    return body.data;
+  } catch (err) {
+    // Network failure / CORS / DNS / aborted — surface a clear message.
+    const reason =
+      err instanceof DOMException && err.name === "AbortError" ? "timed out" : "unreachable";
+    throw new ApiClientError(
+      0,
+      "network",
+      `Could not reach the API (${reason}). Is the backend running?`,
+    );
   } finally {
     clearTimeout(timeout);
   }
+
+  let body: ApiResponse<T> | null = null;
+  try {
+    body = (await res.json()) as ApiResponse<T>;
+  } catch {
+    // Non-JSON response (proxy error page, 502, wrong URL, etc.).
+    throw new ApiClientError(
+      res.status,
+      "non-json",
+      `Unexpected response from the API (HTTP ${res.status}).`,
+    );
+  }
+
+  if (!body || body.ok !== true) {
+    const e = body && "error" in body ? body.error : undefined;
+    throw new ApiClientError(
+      e?.status ?? res.status,
+      e?.type ?? "error",
+      e ? `${e.title}${e.detail ? `: ${e.detail}` : ""}` : `Request failed (HTTP ${res.status}).`,
+      e?.issues,
+    );
+  }
+  return body.data;
 }
 
 export const apiClient = {

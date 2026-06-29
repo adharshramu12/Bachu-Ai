@@ -1,20 +1,32 @@
-import { z } from "zod";
-
 /**
- * Typed, validated client environment.
+ * Typed client environment — resilient by design.
  *
- * Next.js statically inlines `NEXT_PUBLIC_*` vars, so each must be referenced by
- * its literal name below (not via dynamic keys). Parsing fails fast at module
- * load if a value is malformed.
+ * Next.js statically inlines `NEXT_PUBLIC_*` vars, so each is referenced by its
+ * literal name. We normalize the API URL (add scheme, strip trailing slash) and
+ * NEVER throw at module load — a misconfigured env must not blank-screen the app;
+ * instead the UI degrades and surfaces a "backend not connected" state.
  */
-const schema = z.object({
-  NEXT_PUBLIC_API_BASE_URL: z.string().url().default("http://localhost:8000"),
-  NEXT_PUBLIC_SUPABASE_URL: z.string().url().optional().or(z.literal("")),
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().optional(),
-});
 
-export const env = schema.parse({
-  NEXT_PUBLIC_API_BASE_URL: process.env.NEXT_PUBLIC_API_BASE_URL,
-  NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-});
+const DEFAULT_API = "http://localhost:8000";
+
+function normalizeUrl(raw: string | undefined, fallback: string): string {
+  const value = (raw ?? "").trim();
+  if (!value) return fallback;
+  // Allow values pasted without a scheme (e.g. "bachu-api.onrender.com").
+  const withScheme = /^https?:\/\//i.test(value) ? value : `https://${value}`;
+  try {
+    const url = new URL(withScheme);
+    return url.toString().replace(/\/$/, "");
+  } catch {
+    return fallback;
+  }
+}
+
+export const env = {
+  NEXT_PUBLIC_API_BASE_URL: normalizeUrl(process.env.NEXT_PUBLIC_API_BASE_URL, DEFAULT_API),
+  NEXT_PUBLIC_SUPABASE_URL: (process.env.NEXT_PUBLIC_SUPABASE_URL ?? "").trim(),
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: (process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ?? "").trim(),
+} as const;
+
+/** True only when a non-default API base URL has been configured. */
+export const isApiConfigured = env.NEXT_PUBLIC_API_BASE_URL !== DEFAULT_API;

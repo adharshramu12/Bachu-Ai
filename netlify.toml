@@ -1,0 +1,20 @@
+# Netlify config — deploys the Next.js frontend (apps/web) from the pnpm monorepo.
+# The FastAPI backend is NOT deployed here (it needs WebSockets + a long-running
+# process); host it on Render/Railway/Fly and point NEXT_PUBLIC_API_BASE_URL at it.
+
+[build]
+  # Netlify auto-runs `pnpm install` at the repo root (pnpm-lock.yaml present),
+  # then this command builds only the web app via the workspace filter.
+  command = "pnpm --filter @bachu/web build"
+  publish = "apps/web/.next"
+
+[build.environment]
+  NODE_VERSION = "22"
+  # pnpm version comes from the root package.json "packageManager" field.
+  # IMPORTANT: set NEXT_PUBLIC_API_BASE_URL in Site settings → Environment
+  # variables (e.g. https://bachu-api.onrender.com) BEFORE building — it is
+  # inlined into the client bundle at build time.
+
+# Official Next.js runtime (SSR, route handlers, image optimization).
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
