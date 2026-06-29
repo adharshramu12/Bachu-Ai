@@ -1,0 +1,19 @@
+{
+  "name": "@bachu/shared",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Framework-agnostic constants and utilities shared across BACHU apps.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@bachu/config": "workspace:*",
+    "typescript": "^5.7.2"
+  }
+}

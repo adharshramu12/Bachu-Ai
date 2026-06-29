@@ -1,0 +1,3 @@
+/* Reserved for shared, framework-agnostic design tokens consumed by apps.
+   Tokens currently live in apps/web globals.css; promote shared ones here as
+   the design system grows. Kept as an explicit, intentional placeholder. */

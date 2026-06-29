@@ -1,0 +1,73 @@
+# Local development stack.
+#
+# `db` is a local Postgres (pgvector-ready image) that stands in for Supabase's
+# Postgres while developing offline — it is the SAME engine Supabase runs, not a
+# different database system. In dev/prod, point DATABASE_URL at Supabase instead.
+name: bachu
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: bachu
+    ports:
+      - "5432:5432"
+    volumes:
+      - bachu_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d bachu"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build:
+      context: ..
+      dockerfile: docker/api.Dockerfile
+    environment:
+      ENVIRONMENT: local
+      LOG_FORMAT: console
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/bachu
+      REDIS_URL: redis://redis:6379/0
+      CORS_ORIGINS: http://localhost:3000
+      WEB_APP_URL: http://localhost:3000
+      API_BASE_URL: http://localhost:8000
+      # Set these in your shell/.env to use real Gemma on Cerebras; otherwise
+      # the API runs the deterministic mock provider.
+      CEREBRAS_API_KEY: ${CEREBRAS_API_KEY:-}
+      CEREBRAS_MODEL: ${CEREBRAS_MODEL:-gemma-4-31b}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ..
+      dockerfile: docker/web.Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api
+
+volumes:
+  bachu_pgdata:
