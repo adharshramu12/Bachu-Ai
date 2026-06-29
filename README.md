@@ -66,4 +66,4 @@ Full guide: [`docs/DEV_SETUP.md`](docs/DEV_SETUP.md). One-shot: `bash scripts/bo
 
 ## Status
 
-Foundation phase · v0.1.0 · Built for the Cerebras × Google Gemma hackathon.
+Foundation phase · v0.1.0 · ⚡ **Built within 24 hours during the Cerebras × Google DeepMind Gemma 4 31B Hackathon** ⚡
