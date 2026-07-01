@@ -33,10 +33,10 @@ const pillars = [
 export default function LandingPage() {
   return (
     <div className="relative min-h-dvh">
-      {/* Subtle ambient grid */}
+      {/* Subtle ambient glow */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 [background:radial-gradient(circle_at_50%_-10%,rgba(124,58,237,0.12),transparent_55%)]"
+        className="pointer-events-none absolute inset-0 [background:radial-gradient(circle_at_50%_-10%,rgba(232,183,80,0.14),transparent_55%)]"
       />
 
       <header className="relative mx-auto flex max-w-6xl items-center justify-between px-6 py-5">

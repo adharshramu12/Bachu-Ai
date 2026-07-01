@@ -7,7 +7,9 @@
  * instead the UI degrades and surfaces a "backend not connected" state.
  */
 
-const DEFAULT_API = "http://localhost:8000";
+// 127.0.0.1, not "localhost": browsers resolve "localhost" to IPv6 (::1) first,
+// but uvicorn binds IPv4 only, so "localhost:8000" fails to connect by default.
+const DEFAULT_API = "http://127.0.0.1:8000";
 
 function normalizeUrl(raw: string | undefined, fallback: string): string {
   const value = (raw ?? "").trim();

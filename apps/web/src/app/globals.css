@@ -7,53 +7,59 @@
 @custom-variant dark (&:is(.dark *));
 
 /* ---------------------------------------------------------------------------
-   Design tokens (shadcn-compatible, oklch). Dark-first product: the document
-   ships with `class="dark"`, but light tokens are kept for completeness.
+   Design tokens (shadcn-compatible, oklch). "Executive Gold": a near-black,
+   warm-neutral dark theme with a gold/bronze accent — the boardroom, not a
+   generic AI-startup violet. Dark-first product: the document ships with
+   `class="dark"`, but light tokens are kept for completeness.
 --------------------------------------------------------------------------- */
 :root {
   --radius: 0.625rem;
 
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.141 0.005 285.823);
+  --background: oklch(0.98 0.005 85);
+  --foreground: oklch(0.18 0.02 75);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.141 0.005 285.823);
+  --card-foreground: oklch(0.18 0.02 75);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.141 0.005 285.823);
-  --primary: oklch(0.606 0.25 292.717);
-  --primary-foreground: oklch(0.969 0.016 293.756);
-  --secondary: oklch(0.967 0.001 286.375);
-  --secondary-foreground: oklch(0.21 0.006 285.885);
-  --muted: oklch(0.967 0.001 286.375);
-  --muted-foreground: oklch(0.552 0.016 285.938);
-  --accent: oklch(0.967 0.001 286.375);
-  --accent-foreground: oklch(0.21 0.006 285.885);
+  --popover-foreground: oklch(0.18 0.02 75);
+  --primary: oklch(0.6 0.14 75);
+  --primary-foreground: oklch(0.99 0.01 90);
+  --secondary: oklch(0.95 0.008 80);
+  --secondary-foreground: oklch(0.22 0.02 75);
+  --muted: oklch(0.95 0.008 80);
+  --muted-foreground: oklch(0.5 0.02 75);
+  --accent: oklch(0.94 0.02 78);
+  --accent-foreground: oklch(0.22 0.02 75);
   --destructive: oklch(0.577 0.245 27.325);
   --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(0.92 0.004 286.32);
-  --input: oklch(0.92 0.004 286.32);
-  --ring: oklch(0.606 0.25 292.717);
+  --border: oklch(0.9 0.008 80);
+  --input: oklch(0.9 0.008 80);
+  --ring: oklch(0.6 0.14 75);
 }
 
 .dark {
-  --background: oklch(0.155 0.006 285.8);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.185 0.006 285.8);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.185 0.006 285.8);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.701 0.21 292.717);
-  --primary-foreground: oklch(0.155 0.006 285.8);
-  --secondary: oklch(0.246 0.006 286.033);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.246 0.006 286.033);
-  --muted-foreground: oklch(0.705 0.015 286.067);
-  --accent: oklch(0.274 0.006 286.033);
-  --accent-foreground: oklch(0.985 0 0);
+  --background: oklch(0.14 0.007 75);
+  --foreground: oklch(0.96 0.006 85);
+  --card: oklch(0.18 0.009 75);
+  --card-foreground: oklch(0.96 0.006 85);
+  --popover: oklch(0.18 0.009 75);
+  --popover-foreground: oklch(0.96 0.006 85);
+  --primary: oklch(0.78 0.14 78);
+  --primary-foreground: oklch(0.17 0.02 70);
+  --secondary: oklch(0.24 0.009 75);
+  --secondary-foreground: oklch(0.96 0.006 85);
+  --muted: oklch(0.22 0.008 75);
+  --muted-foreground: oklch(0.64 0.014 80);
+  --accent: oklch(0.27 0.028 78);
+  --accent-foreground: oklch(0.97 0.006 85);
   --destructive: oklch(0.704 0.191 22.216);
   --destructive-foreground: oklch(0.985 0 0);
-  --border: oklch(1 0 0 / 8%);
-  --input: oklch(1 0 0 / 12%);
-  --ring: oklch(0.701 0.21 292.717);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 14%);
+  --ring: oklch(0.78 0.14 78);
+
+  /* Gold gradient + glow used by premium accents (primary buttons, highlights). */
+  --gradient-gold: linear-gradient(135deg, oklch(0.82 0.15 88), oklch(0.68 0.14 62));
+  --glow-gold: 0 8px 24px -8px oklch(0.78 0.14 78 / 45%);
 }
 
 /* Map tokens to Tailwind's theme so utilities like `bg-background` work. */
