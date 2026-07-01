@@ -38,8 +38,8 @@ export function ResearchPanel({
         ) : (
           <>
             <p className="mb-1.5 text-[11px] text-muted-foreground">
-              {sources.length} source{sources.length === 1 ? "" : "s"} gathered and shared with every
-              department before they reasoned.
+              {sources.length} source{sources.length === 1 ? "" : "s"} gathered and shared with
+              every department before they reasoned.
             </p>
             <ul className="max-h-56 space-y-1 overflow-y-auto">
               {sources.map((s, i) => {

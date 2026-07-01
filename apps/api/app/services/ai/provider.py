@@ -342,7 +342,10 @@ class MockProvider:
                 "key_points": ["Payback period is too long", "Fixed costs front-loaded"],
                 "risks": ["Cash exposure if demand underdelivers"],
                 "failure_mode": "We burn the full budget before phase-one proves demand, and run short on runway.",
-                "conditions": ["A capped phase-one budget", "A clear metrics gate before the rest unlocks"],
+                "conditions": [
+                    "A capped phase-one budget",
+                    "A clear metrics gate before the rest unlocks",
+                ],
                 "budget_impact": "-$400k vs proposal",
                 "stance": "opposed",
                 "confidence": 0.78,
@@ -378,7 +381,10 @@ class MockProvider:
                 "key_points": ["No blocking issues", "Standard data terms apply"],
                 "risks": ["Regulatory ambiguity in one region"],
                 "failure_mode": "Launching in the ambiguous region without review invites a regulator's notice.",
-                "conditions": ["A compliance review before launch", "Updated data-processing terms"],
+                "conditions": [
+                    "A compliance review before launch",
+                    "Updated data-processing terms",
+                ],
                 "budget_impact": "neutral",
                 "stance": "cautious",
                 "confidence": 0.7,
@@ -491,7 +497,12 @@ def _build_provider(
     overrides = load_overrides()
     keys: dict[str, str] = overrides.get("keys", {})
     provider = provider or overrides.get("provider") or s.ai_provider
-    model = model or overrides.get("model") or s.ai_model or DEFAULT_MODELS.get(provider, s.cerebras_model)
+    model = (
+        model
+        or overrides.get("model")
+        or s.ai_model
+        or DEFAULT_MODELS.get(provider, s.cerebras_model)
+    )
     common: dict[str, Any] = {
         "temperature": s.ai_temperature,
         "max_tokens": s.ai_max_tokens,

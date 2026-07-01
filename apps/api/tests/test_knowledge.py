@@ -44,7 +44,12 @@ _GITHUB_JSON = {
 
 _HN_JSON = {
     "hits": [
-        {"title": "Show HN: cool thing", "url": "https://example.com/cool", "points": 100, "objectID": "123"},
+        {
+            "title": "Show HN: cool thing",
+            "url": "https://example.com/cool",
+            "points": 100,
+            "objectID": "123",
+        },
         {"title": "No URL story", "url": "", "points": 5, "objectID": "456"},
     ]
 }

@@ -32,25 +32,40 @@ class ProviderMeta:
 # The provider catalog shown in the UI. Order = display order.
 PROVIDER_CATALOG: tuple[ProviderMeta, ...] = (
     ProviderMeta(
-        "ollama", "Ollama (local)", False, "llama3.1",
+        "ollama",
+        "Ollama (local)",
+        False,
+        "llama3.1",
         "Free and fully local. Install Ollama and run `ollama pull llama3.1`.",
     ),
     ProviderMeta(
-        "nvidia", "NVIDIA NIM", True, "meta/llama-3.1-8b-instruct",
+        "nvidia",
+        "NVIDIA NIM",
+        True,
+        "meta/llama-3.1-8b-instruct",
         "Generous free tier - get a key at build.nvidia.com.",
     ),
     ProviderMeta(
-        "openrouter", "OpenRouter", True, "meta-llama/llama-3.1-8b-instruct",
+        "openrouter",
+        "OpenRouter",
+        True,
+        "meta-llama/llama-3.1-8b-instruct",
         "One key, many models (several free). openrouter.ai/keys.",
     ),
     ProviderMeta("openai", "OpenAI", True, "gpt-4o-mini", "Use your OpenAI API key."),
     ProviderMeta(
-        "anthropic", "Anthropic (Claude)", True, "claude-3-5-haiku-latest",
+        "anthropic",
+        "Anthropic (Claude)",
+        True,
+        "claude-3-5-haiku-latest",
         "Use your Anthropic API key.",
     ),
     ProviderMeta("cerebras", "Cerebras (Gemma)", True, "gemma-4-31b", "Fast Gemma inference."),
     ProviderMeta(
-        "mock", "Demo (no AI)", False, "-",
+        "mock",
+        "Demo (no AI)",
+        False,
+        "-",
         "Deterministic offline demo content - no model needed.",
     ),
 )
@@ -86,9 +101,7 @@ def save_overrides(overrides: dict[str, Any]) -> None:
     logger.info("ai_config_saved", provider=overrides.get("provider"))
 
 
-def update_config(
-    *, provider: str, model: str | None, api_key: str | None
-) -> dict[str, Any]:
+def update_config(*, provider: str, model: str | None, api_key: str | None) -> dict[str, Any]:
     """Persist a provider selection (and optional model/key). Returns the new state."""
     overrides = load_overrides()
     overrides["provider"] = provider

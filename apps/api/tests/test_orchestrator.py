@@ -96,7 +96,8 @@ async def test_full_mission_lifecycle(monkeypatch: Any) -> None:
     # so the closing round is skipped — 5 participants x 2 rounds.
     turn_events = [p for t, p in events if t == "debate.turn"]
     assert len(turn_events) == 10
-    assert {p["speaker"] for p in turn_events} == {"cto", "finance", "marketing", "legal", "research"}
+    turn_speakers = {p["speaker"] for p in turn_events}
+    assert turn_speakers == {"cto", "finance", "marketing", "legal", "research"}
     assert {p["round"] for p in turn_events} == {1, 2}
     round_completions = [p["round"] for t, p in events if t == "debate.round.completed"]
     assert round_completions == [1, 2]

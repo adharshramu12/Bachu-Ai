@@ -38,7 +38,8 @@ export function BoardroomPanel({
         <div className="flex flex-wrap gap-2 pt-2">
           {debate.participants.map((role) => {
             const color = roleColor(role);
-            const speaking = roles[role as Role]?.state === "thinking" && roles[role as Role]?.phase === "debate";
+            const speaking =
+              roles[role as Role]?.state === "thinking" && roles[role as Role]?.phase === "debate";
             return (
               <span
                 key={role}
@@ -50,9 +51,13 @@ export function BoardroomPanel({
                   speaking && "shadow-[0_0_0_3px_rgba(255,255,255,0.06)]",
                 )}
               >
-                <span className={cn("h-1.5 w-1.5 rounded-full", color.dot, speaking && "animate-pulse")} />
+                <span
+                  className={cn("h-1.5 w-1.5 rounded-full", color.dot, speaking && "animate-pulse")}
+                />
                 {ROLE_LABELS[role as Role] ?? role}
-                {speaking ? <span className="text-[10px] text-muted-foreground">speaking…</span> : null}
+                {speaking ? (
+                  <span className="text-[10px] text-muted-foreground">speaking…</span>
+                ) : null}
               </span>
             );
           })}
@@ -84,7 +89,8 @@ export function BoardroomPanel({
                         {turn.respondingTo ? (
                           <span className="inline-flex items-center gap-1 text-[11px] text-muted-foreground">
                             <CornerDownRight className="h-3 w-3" />
-                            replying to {ROLE_LABELS[turn.respondingTo as Role] ?? turn.respondingTo}
+                            replying to{" "}
+                            {ROLE_LABELS[turn.respondingTo as Role] ?? turn.respondingTo}
                           </span>
                         ) : null}
                       </div>

@@ -191,9 +191,7 @@ def debate_convergence_prompt(title: str, goal: str, transcript_so_far: str) -> 
 
 
 def debate_resolution_prompt(title: str, goal: str, topic: str, transcript: str) -> tuple[str, str]:
-    system = (
-        f"{ROLE_PERSONAS['ceo']} You are mediating a full boardroom debate between every department."
-    )
+    system = f"{ROLE_PERSONAS['ceo']} You are mediating a full boardroom debate between every department."
     user = (
         f"Mission: {title}\nGoal: {goal}\nDebate topic: {topic}\n\nFull transcript:\n{transcript}\n\n"
         "As CEO, resolve the debate. Keys:\n"
@@ -246,7 +244,11 @@ def report_prompt(
         "decided by the organization."
     )
     steps_text = "; ".join(next_steps) if next_steps else "none specified"
-    debate_block = f"\nHow the boardroom resolved its disagreement: {debate_resolution}" if debate_resolution else ""
+    debate_block = (
+        f"\nHow the boardroom resolved its disagreement: {debate_resolution}"
+        if debate_resolution
+        else ""
+    )
     user = (
         f"Mission: {title}\nGoal: {goal}\n\n"
         f"Final decision: {decision_text}\n"

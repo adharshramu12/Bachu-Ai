@@ -13,8 +13,18 @@ export interface RoleColor {
 }
 
 export const ROLE_COLORS: Record<Role, RoleColor> = {
-  ceo: { border: "border-amber-500/40", text: "text-amber-400", bg: "bg-amber-500/10", dot: "bg-amber-400" },
-  cto: { border: "border-sky-500/40", text: "text-sky-400", bg: "bg-sky-500/10", dot: "bg-sky-400" },
+  ceo: {
+    border: "border-amber-500/40",
+    text: "text-amber-400",
+    bg: "bg-amber-500/10",
+    dot: "bg-amber-400",
+  },
+  cto: {
+    border: "border-sky-500/40",
+    text: "text-sky-400",
+    bg: "bg-sky-500/10",
+    dot: "bg-sky-400",
+  },
   finance: {
     border: "border-emerald-500/40",
     text: "text-emerald-400",
@@ -33,7 +43,12 @@ export const ROLE_COLORS: Record<Role, RoleColor> = {
     bg: "bg-violet-500/10",
     dot: "bg-violet-400",
   },
-  research: { border: "border-cyan-500/40", text: "text-cyan-400", bg: "bg-cyan-500/10", dot: "bg-cyan-400" },
+  research: {
+    border: "border-cyan-500/40",
+    text: "text-cyan-400",
+    bg: "bg-cyan-500/10",
+    dot: "bg-cyan-400",
+  },
 };
 
 export function roleColor(role: string): RoleColor {

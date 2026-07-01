@@ -63,7 +63,9 @@ def _format_transcript(positions: list[DebatePosition]) -> str:
     """Render the boardroom transcript so far as plain text for the next prompt."""
     lines = []
     for p in positions:
-        addressed = f" (to {ROLE_LABELS.get(p.responding_to, p.responding_to)})" if p.responding_to else ""
+        addressed = (
+            f" (to {ROLE_LABELS.get(p.responding_to, p.responding_to)})" if p.responding_to else ""
+        )
         lines.append(f"[Round {p.round}] {ROLE_LABELS[p.speaker]}{addressed}: {p.argument}")
     return "\n".join(lines)
 
@@ -357,11 +359,10 @@ class MissionOrchestrator:
         await self.emit("debate.round.completed", {"round": 1}, persist=False)
 
         # Round 2 — rebuttals, given the full transcript so far.
+        transcript_so_far = _format_transcript(transcript)
         round2 = await asyncio.gather(
             *(
-                speak(
-                    d, 2, prompts.debate_rebuttal_prompt(d, title, goal, _format_transcript(transcript))
-                )
+                speak(d, 2, prompts.debate_rebuttal_prompt(d, title, goal, transcript_so_far))
                 for d in participants
             )
         )

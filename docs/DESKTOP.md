@@ -14,11 +14,11 @@ and a local SQLite database. End users need **no Python, no Node, and no databas
 
 The database lives in a per-user, writable location:
 
-| OS | Path |
-|----|------|
-| Windows | `%LOCALAPPDATA%\BACHU\bachu.db` |
-| macOS | `~/Library/Application Support/BACHU/bachu.db` |
-| Linux | `~/.local/share/BACHU/bachu.db` |
+| OS      | Path                                           |
+| ------- | ---------------------------------------------- |
+| Windows | `%LOCALAPPDATA%\BACHU\bachu.db`                |
+| macOS   | `~/Library/Application Support/BACHU/bachu.db` |
+| Linux   | `~/.local/share/BACHU/bachu.db`                |
 
 ## Build it
 

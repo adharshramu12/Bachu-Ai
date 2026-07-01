@@ -42,12 +42,16 @@ async def research(query: str) -> ResearchBrief | None:
     if not s.web_research_enabled:
         return None
 
-    web_findings = await search_web(query, s.web_research_max_results, s.web_research_timeout_seconds)
+    web_findings = await search_web(
+        query, s.web_research_max_results, s.web_research_timeout_seconds
+    )
     sources: list[Source] = [f.source for f in web_findings]
     lines: list[str] = [f"- {f.text}" for f in web_findings]
 
     async with httpx.AsyncClient(
-        timeout=s.web_research_fetch_timeout_seconds, headers={"User-Agent": UA}, follow_redirects=True
+        timeout=s.web_research_fetch_timeout_seconds,
+        headers={"User-Agent": UA},
+        follow_redirects=True,
     ) as client:
         wiki = await search_wikipedia(client, query)
         if wiki:

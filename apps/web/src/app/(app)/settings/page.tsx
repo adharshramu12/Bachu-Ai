@@ -116,7 +116,9 @@ export default function SettingsPage() {
                         value={apiKey}
                         onChange={(e) => setApiKey(e.target.value)}
                         placeholder={
-                          selected.hasKey ? "•••••••• (saved — leave blank to keep)" : "Paste your key"
+                          selected.hasKey
+                            ? "•••••••• (saved — leave blank to keep)"
+                            : "Paste your key"
                         }
                       />
                     </div>
@@ -129,7 +131,9 @@ export default function SettingsPage() {
                     </Button>
                     <Button
                       variant="outline"
-                      onClick={() => test.mutate({ provider, model: model || null, apiKey: apiKey || null })}
+                      onClick={() =>
+                        test.mutate({ provider, model: model || null, apiKey: apiKey || null })
+                      }
                       disabled={test.isPending || !provider}
                     >
                       {test.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : null}

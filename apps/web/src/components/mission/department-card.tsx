@@ -76,8 +76,9 @@ export function DepartmentCard({
             {research && research.count > 0 ? (
               <p className="flex items-center gap-1 pt-0.5 text-[11px] text-muted-foreground">
                 <Telescope className="h-3 w-3" />
-                Researched via {[...new Set(research.sources.map((s) => kindLabel(s.kind)))].join(", ")}{" "}
-                · {research.count} source{research.count === 1 ? "" : "s"}
+                Researched via{" "}
+                {[...new Set(research.sources.map((s) => kindLabel(s.kind)))].join(", ")} ·{" "}
+                {research.count} source{research.count === 1 ? "" : "s"}
               </p>
             ) : null}
           </>

@@ -94,7 +94,12 @@ _SEARCH_BACKENDS = "duckduckgo,brave,mojeek"
 
 # Sponsored/ad-redirect links that occasionally leak into "auto"-backend results
 # and shouldn't be surfaced as citations.
-_AD_LINK_MARKERS = ("bing.com/aclick", "doubleclick.net", "googleadservices.com", "googlesyndication.com")
+_AD_LINK_MARKERS = (
+    "bing.com/aclick",
+    "doubleclick.net",
+    "googleadservices.com",
+    "googlesyndication.com",
+)
 
 
 def _is_ad_link(url: str) -> bool:
@@ -113,7 +118,7 @@ def _search_sync(query: str, max_results: int, timeout: float) -> list[dict[str,
         return []
     out: list[dict[str, str]] = []
     try:
-        with DDGS(timeout=timeout) as ddgs:
+        with DDGS(timeout=int(timeout)) as ddgs:
             for r in ddgs.text(query, max_results=max_results, backend=_SEARCH_BACKENDS):
                 url = str(r.get("href") or r.get("url") or "").strip()
                 if not url or _is_ad_link(url):
@@ -139,14 +144,14 @@ _WEB_SEARCH_CONCURRENCY = 2
 _web_search_semaphore = asyncio.Semaphore(_WEB_SEARCH_CONCURRENCY)
 
 
-async def search_web(query: str, max_results: int, timeout: float) -> list[Finding]:
+async def search_web(query: str, max_results: int, timeout_seconds: float) -> list[Finding]:
     async with _web_search_semaphore:
         try:
             results = await asyncio.wait_for(
-                asyncio.to_thread(_search_sync, query, max_results, timeout),
+                asyncio.to_thread(_search_sync, query, max_results, timeout_seconds),
                 # A small buffer over the library's own timeout so it can raise its own
                 # TimeoutException cleanly instead of us cutting it off mid-batch.
-                timeout=timeout + 3,
+                timeout=timeout_seconds + 3,
             )
         except Exception as exc:  # noqa: BLE001 - timeout or any search error → no results
             logger.warning("web_search_timeout", error=str(exc)[:160])
@@ -156,7 +161,9 @@ async def search_web(query: str, max_results: int, timeout: float) -> list[Findi
     for r in results:
         if not r["url"]:
             continue
-        src = Source(title=r["title"] or r["url"], url=r["url"], tier=tier_for(r["url"]), kind="web")
+        src = Source(
+            title=r["title"] or r["url"], url=r["url"], tier=tier_for(r["url"]), kind="web"
+        )
         snippet = f": {r['snippet']}" if r["snippet"] else ""
         out.append(Finding(src, f"{r['title'] or r['url']}{snippet} (source: {r['url']})"))
     return out
@@ -237,7 +244,9 @@ async def search_arxiv(client: httpx.AsyncClient, query: str, max_results: int) 
         for entry in root.findall("atom:entry", _ATOM_NS):
             title = (entry.findtext("atom:title", default="", namespaces=_ATOM_NS) or "").strip()
             url = (entry.findtext("atom:id", default="", namespaces=_ATOM_NS) or "").strip()
-            summary = (entry.findtext("atom:summary", default="", namespaces=_ATOM_NS) or "").strip()
+            summary = (
+                entry.findtext("atom:summary", default="", namespaces=_ATOM_NS) or ""
+            ).strip()
             if not title or not url:
                 continue
             snippet = " ".join(summary.split())[:280]
@@ -283,7 +292,9 @@ async def search_github(client: httpx.AsyncClient, query: str, max_results: int)
 # ---------------------------------------------------------------------------
 
 
-async def search_hackernews(client: httpx.AsyncClient, query: str, max_results: int) -> list[Finding]:
+async def search_hackernews(
+    client: httpx.AsyncClient, query: str, max_results: int
+) -> list[Finding]:
     try:
         r = await client.get(
             "https://hn.algolia.com/api/v1/search",
@@ -295,10 +306,12 @@ async def search_hackernews(client: httpx.AsyncClient, query: str, max_results: 
             title = str(hit.get("title") or "").strip()
             if not title:
                 continue
-            url = str(hit.get("url") or "").strip() or f"https://news.ycombinator.com/item?id={hit.get('objectID')}"
+            fallback_url = f"https://news.ycombinator.com/item?id={hit.get('objectID')}"
+            url = str(hit.get("url") or "").strip() or fallback_url
             points = hit.get("points", 0)
             src = Source(title=title, url=url, tier=3, kind="hackernews")
-            out.append(Finding(src, f"{title} ({points} pts, Hacker News discussion) (source: {url})"))
+            text = f"{title} ({points} pts, Hacker News discussion) (source: {url})"
+            out.append(Finding(src, text))
         return out
     except Exception as exc:  # noqa: BLE001
         logger.warning("hackernews_search_failed", error=str(exc)[:200])

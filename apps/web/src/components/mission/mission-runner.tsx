@@ -57,9 +57,7 @@ export function MissionRunner({ missionId }: { missionId: string }) {
     cerebras: "Cerebras",
     mock: "Demo mode (no AI key)",
   };
-  const providerLabel = state.provider
-    ? (providerLabels[state.provider] ?? state.provider)
-    : null;
+  const providerLabel = state.provider ? (providerLabels[state.provider] ?? state.provider) : null;
 
   return (
     <div className="space-y-6">

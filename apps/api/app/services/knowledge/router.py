@@ -45,7 +45,9 @@ async def _http_sourced(kinds: tuple[str, ...], query: str) -> list[Finding]:
     s = get_settings()
     calls = []
     async with httpx.AsyncClient(
-        timeout=s.web_research_fetch_timeout_seconds, headers={"User-Agent": UA}, follow_redirects=True
+        timeout=s.web_research_fetch_timeout_seconds,
+        headers={"User-Agent": UA},
+        follow_redirects=True,
     ) as client:
         if "wikipedia" in kinds:
             calls.append(search_wikipedia(client, query))
