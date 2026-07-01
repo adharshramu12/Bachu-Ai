@@ -3,11 +3,11 @@ from __future__ import annotations
 import uuid
 
 from sqlalchemy import BigInteger, ForeignKey, String
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 from app.db.mixins import SoftDeleteMixin, TimestampMixin, UUIDPrimaryKeyMixin, org_fk_column
+from app.db.types import GUID
 
 
 class File(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
@@ -25,7 +25,7 @@ class File(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
     mime_type: Mapped[str | None] = mapped_column(String(160), nullable=True)
     size_bytes: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
     uploaded_by: Mapped[uuid.UUID | None] = mapped_column(
-        PG_UUID(as_uuid=True),
+        GUID,
         ForeignKey("users.id", ondelete="SET NULL"),
         nullable=True,
     )

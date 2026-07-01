@@ -27,7 +27,7 @@ export default function DashboardPage() {
                 <p>Each mission runs a real organization, live:</p>
                 <ul className="list-disc space-y-1 pl-5 text-xs">
                   <li>CEO plans &amp; briefs every department</li>
-                  <li>Six roles reason in parallel on Cerebras</li>
+                  <li>Six roles reason in parallel</li>
                   <li>A boardroom debate, then a final decision</li>
                   <li>Your approval, an executive report &amp; saved memory</li>
                 </ul>

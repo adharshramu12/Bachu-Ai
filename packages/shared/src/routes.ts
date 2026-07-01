@@ -20,6 +20,9 @@ export const apiRoutes = {
   missionStart: (missionId: string) => `${base}/missions/${missionId}/start`,
   missionApproval: (missionId: string) => `${base}/missions/${missionId}/approval`,
   missionTimeline: (missionId: string) => `${base}/missions/${missionId}/timeline`,
+  // AI provider settings
+  aiConfig: `${base}/ai/config`,
+  aiConfigTest: `${base}/ai/config/test`,
 } as const;
 
 export type ApiRoutes = typeof apiRoutes;

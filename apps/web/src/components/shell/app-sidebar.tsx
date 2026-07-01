@@ -27,9 +27,9 @@ export function AppSidebar() {
           const content = (
             <span
               className={cn(
-                "flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
+                "flex items-center gap-3 rounded-md border border-transparent px-3 py-2 text-sm transition-colors",
                 active
-                  ? "bg-accent text-accent-foreground"
+                  ? "border-primary/20 bg-primary/10 text-primary"
                   : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
                 !item.enabled && "cursor-not-allowed opacity-50 hover:bg-transparent",
               )}

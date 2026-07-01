@@ -2,7 +2,7 @@ import Link from "next/link";
 
 import { Logo } from "@bachu/ui";
 
-import { Badge } from "@/components/ui/badge";
+import { ProviderBadge } from "@/components/shell/provider-badge";
 
 export function TopBar({ title }: { title: string }) {
   return (
@@ -13,7 +13,7 @@ export function TopBar({ title }: { title: string }) {
         </Link>
         <h1 className="text-sm font-medium tracking-tight">{title}</h1>
       </div>
-      <Badge variant="muted">Cerebras × Gemma 4</Badge>
+      <ProviderBadge />
     </header>
   );
 }

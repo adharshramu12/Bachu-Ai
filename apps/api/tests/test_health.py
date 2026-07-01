@@ -13,7 +13,12 @@ from httpx import AsyncClient
 async def test_root(client: AsyncClient) -> None:
     resp = await client.get("/")
     assert resp.status_code == 200
-    assert resp.json()["ok"] is True
+    # "/" is the JSON meta index in split dev/deploy mode, or the bundled web UI
+    # when the app is exported (single-binary build) — accept either.
+    if resp.headers.get("content-type", "").startswith("application/json"):
+        assert resp.json()["ok"] is True
+    else:
+        assert "text/html" in resp.headers.get("content-type", "")
 
 
 async def test_health_liveness(client: AsyncClient) -> None:

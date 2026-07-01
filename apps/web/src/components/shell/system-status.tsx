@@ -46,7 +46,7 @@ export function SystemStatus() {
         />
         <Separator />
         <Row
-          label="Database (Supabase)"
+          label="Database"
           status={dbStatus}
           detail={
             readiness.isError

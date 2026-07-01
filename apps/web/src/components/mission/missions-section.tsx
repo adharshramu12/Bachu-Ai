@@ -38,7 +38,7 @@ export function MissionsSection({ orgId }: { orgId: string }) {
       goal: values.goal || undefined,
     });
     reset();
-    router.push(`/organizations/${orgId}/missions/${mission.id}`);
+    router.push(`/mission?id=${mission.id}&org=${orgId}`);
   });
 
   return (
@@ -100,7 +100,7 @@ export function MissionsSection({ orgId }: { orgId: string }) {
               {missions.data.map((m) => (
                 <li key={m.id}>
                   <Link
-                    href={`/organizations/${orgId}/missions/${m.id}`}
+                    href={`/mission?id=${m.id}&org=${orgId}`}
                     className="flex items-center justify-between p-3 transition-colors hover:bg-accent/50"
                   >
                     <div>

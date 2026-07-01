@@ -56,9 +56,23 @@ export interface DepartmentAnalysis {
   recommendation: string;
   keyPoints: string[];
   risks: string[];
+  /** Pre-mortem: the single most likely cause of failure. */
+  failureMode: string | null;
+  /** Conditions that would flip a cautious/opposed seat to yes. */
+  conditions: string[];
   budgetImpact: string | null;
   stance: Stance;
   confidence: number;
+}
+
+/** A cited web source gathered during live research. */
+export interface ResearchSource {
+  title: string;
+  url: string;
+  /** Source-quality tier: 1 = official/academic/source, 2 = default, 3 = community. */
+  tier: number;
+  /** Which adapter produced this result: "web" | "wikipedia" | "arxiv" | "github" | "hackernews". */
+  kind: string;
 }
 
 export interface FinalDecision {

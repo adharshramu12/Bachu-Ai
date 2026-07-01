@@ -6,7 +6,7 @@ import tseslint from "typescript-eslint";
 // Flat config built directly on the plugins (no eslintrc FlatCompat layer,
 // which is incompatible with eslint-config-next 15.5 + @eslint/eslintrc).
 export default tseslint.config(
-  { ignores: [".next/**", "node_modules/**", "next-env.d.ts"] },
+  { ignores: [".next/**", "out/**", "node_modules/**", "next-env.d.ts"] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

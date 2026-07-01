@@ -2,68 +2,118 @@
 
 # BACHU
 
-**The First Living Organization Platform**
+**An AI organization, not a chatbot.**
 
-Create intelligent organizations that will think, collaborate, debate, remember, and evolve.
+Give it a goal. A CEO plans it, five specialist executives research and reason about it
+in parallel, they debate it out loud, and the CEO decides — live, streamed, and grounded
+in real citations you can click.
 
-_This repository is the production **foundation** — the AI orchestration layer is the next phase._
+[![CI](https://github.com/adharshramu12/Bachu-Ai/actions/workflows/ci.yml/badge.svg)](https://github.com/adharshramu12/Bachu-Ai/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Node](https://img.shields.io/badge/node-%E2%89%A520-339933?logo=node.js&logoColor=white)](package.json)
+[![Python](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)](apps/api/pyproject.toml)
 
 </div>
 
 ---
 
-## What this is
+## What it actually does
 
-A clean, production-grade monorepo foundation: a Next.js web shell, a FastAPI
-service, a Supabase-backed schema, a fully typed contract between them, and the
-tooling (Docker, CI, lint/format/typecheck/test) a real startup expects — built
-so the AI system can be added **without refactoring the foundation**.
+Most "multi-agent" tools are one model wearing different hats in a loop. BACHU runs an
+actual organization:
 
-> Intelligence (agents, debate, memory reasoning, knowledge graph) is intentionally
-> **not** built yet. See [`docs/NEXT_STEPS.md`](docs/NEXT_STEPS.md).
+- **A CEO plans the mission** and briefs each department on what to look into.
+- **Five departments — CTO, Finance, Marketing, Legal, Research — reason in parallel**,
+  each with a distinct senior persona and its own research grounding, not a shared generic
+  prompt.
+- **A Knowledge Router gives every role only the sources appropriate to its job**: Research
+  gets arXiv, GitHub, and Hacker News on top of the web; Finance and Legal stick to the
+  general web; every source is quality-tiered (official/academic vs. community) so
+  conflicting evidence can be weighed, not just averaged.
+- **A real boardroom debate follows** — every department gets a seat, arguments name and
+  rebut specific peers across up to three rounds, and the CEO can close the debate early
+  once positions converge instead of running it to a fixed length.
+- **The CEO decides**, a plain-prose executive report streams live, and a human approves,
+  requests a revision, or rejects — the mission only completes after that checkpoint.
 
-## Stack
+Every step above streams over a WebSocket as it happens, so you watch the organization
+think in real time rather than wait for a final answer.
 
-**Web:** Next.js 15 · React 19 · TypeScript · Tailwind v4 · shadcn/ui · Framer Motion · Zustand · TanStack Query · Zod · React Hook Form · Lucide
-**API:** FastAPI · Python 3.11 · Pydantic v2 · SQLAlchemy 2.x · Alembic · Uvicorn · structlog
-**Data:** Supabase Postgres (only) · Storage-ready · pgvector/RLS-ready
-**Infra:** pnpm + Turborepo · Docker · GitHub Actions
+## Runs on your model
 
-## Structure
+Pluggable providers, switchable from an in-app Settings page — no code changes, no
+redeploy:
 
-```
-apps/
-  web/      Next.js app (landing, app shell, dashboard, org & mission shells)
-  api/      FastAPI service (health, organizations, ws skeleton, ai skeleton)
-packages/
-  config/   shared TypeScript base config (tsconfig)
-  types/    shared domain + API contract types
-  shared/   constants + API route registry
-  ui/       design-system primitives (cn, Logo)
-  prompts/  prompt registry — placeholder for the AI phase
-docker/  ·  .github/workflows/  ·  scripts/  ·  docs/  (+ docs/vision north-star spec)
-```
+| Provider                                                | Notes                                                               |
+| ------------------------------------------------------- | ------------------------------------------------------------------- |
+| **Ollama**                                              | Local, free, default. `ollama pull llama3.1` and you're running.    |
+| **OpenAI, Anthropic, NVIDIA NIM, OpenRouter, Cerebras** | Bring your own key.                                                 |
+| **Demo mode**                                           | Deterministic offline output — no model, no key, for trying the UI. |
+
+If the configured provider isn't reachable, BACHU falls back to demo mode automatically
+rather than failing the mission.
 
 ## Quickstart
 
+No Docker, no Postgres, no cloud account required — SQLite is the default local database.
+
 ```bash
+git clone https://github.com/adharshramu12/Bachu-Ai.git && cd Bachu-Ai
 pnpm install
-docker compose -f docker/docker-compose.yml up -d db      # or use Supabase
-cp apps/api/.env.example apps/api/.env                      # set DATABASE_URL
-cp apps/web/.env.example apps/web/.env.local
-pnpm api:migrate
-pnpm api:dev                          # API → http://localhost:8000/docs
-pnpm --filter @bachu/web dev          # Web → http://localhost:3000
+
+cd apps/api && python -m venv .venv
+.venv/Scripts/activate            # macOS/Linux: source .venv/bin/activate
+pip install -e ".[dev]" && cd ../..
+
+pnpm api:dev                      # API   → http://localhost:8000/docs
+pnpm --filter @bachu/web dev      # Web   → http://localhost:3000
 ```
 
-Full guide: [`docs/DEV_SETUP.md`](docs/DEV_SETUP.md). One-shot: `bash scripts/bootstrap.sh`.
+Open `http://localhost:3000`, create an organization, give it a mission, hit **Start**.
+With nothing else configured, it runs immediately in demo mode; add an Ollama or cloud
+key under **Settings** to run it for real.
 
-## Documentation
+Want a single double-click executable instead (no Node, no Python, no terminal)? See
+[`docs/DESKTOP.md`](docs/DESKTOP.md).
 
-- [`docs/`](docs) — as-built foundation docs (architecture, system design, DB, API, deploy, decisions).
-- [`docs/vision/`](docs/vision) — the full north-star product & architecture specification.
-- [`docs/NEXT_STEPS.md`](docs/NEXT_STEPS.md) — where the AI orchestration phase plugs in.
+## Architecture
+
+```
+apps/
+  web/                   Next.js 15 app — dashboard, mission runner, boardroom UI, settings
+  api/
+    app/services/
+      orchestrator.py    Mission lifecycle: plan → parallel departments → debate → decide
+      ai/                Provider abstraction (Ollama/OpenAI/NVIDIA/OpenRouter/Anthropic/Cerebras)
+      knowledge/         Knowledge Router — role-restricted, tiered research adapters
+packages/
+  types/                 Shared domain + API contract types (source of truth for both apps)
+  shared/                Constants + API route registry
+  ui/                    Design-system primitives
+```
+
+## Stack
+
+**Web** — Next.js 15 · React 19 · TypeScript · Tailwind v4 · Framer Motion · TanStack Query
+**API** — FastAPI · Python 3.11 · Pydantic v2 · SQLAlchemy 2.x · Alembic · structlog
+**Data** — SQLite by default (zero setup) · Postgres/Supabase for production
+**Research** — DuckDuckGo, Wikipedia, arXiv, GitHub, Hacker News — all free, no API keys
+**Tooling** — pnpm + Turborepo · ruff + mypy · GitHub Actions CI
 
 ## Status
 
-Foundation phase · v0.1.0 · ⚡ **Built within 24 hours during the Cerebras × Google DeepMind Gemma 4 31B Hackathon** ⚡
+Actively developed, pre-1.0. Shipped: real multi-provider AI, the full boardroom debate
+engine, the per-role Knowledge Router, an in-app AI Settings page, and a single-binary
+desktop build. In progress: organizational memory that carries context across missions,
+post-approval task delegation, and a verification/lessons-learned closing step.
+
+## Contributing
+
+Issues and PRs are welcome. Every PR runs the same checks defined in
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) — format, lint, typecheck, and
+build for the web app; ruff, mypy, and pytest for the API — so running those locally
+before pushing saves a round trip.
+
+## License
+
+[MIT](LICENSE) — see the license file for the full text.

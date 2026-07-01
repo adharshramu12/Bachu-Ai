@@ -12,6 +12,10 @@ build/
 # Turbo
 .turbo/
 
+# Local SQLite database (created at runtime)
+*.db
+*.sqlite3
+
 # Python
 __pycache__/
 *.py[cod]

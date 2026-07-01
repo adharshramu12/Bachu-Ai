@@ -30,7 +30,23 @@ ROLE_LABELS: dict[str, str] = {
     "research": "Research",
 }
 
+# Per-role sampling temperature: precise/rigid seats run cold, generative seats
+# run warm (see the boardroom spec — CTO ~0.3, CEO ~0.7, CFO ~0.2, etc.).
+ROLE_TEMPERATURE: dict[str, float] = {
+    "ceo": 0.7,  # visionary, generative
+    "marketing": 0.7,  # bold, creative
+    "research": 0.45,  # evidence-led but exploratory
+    "cto": 0.3,  # precise, consistent
+    "finance": 0.2,  # rigid, numeric
+    "legal": 0.2,  # careful, conservative
+}
+
 Stance = str  # "supportive" | "cautious" | "opposed"
+
+
+class Source(CamelModel):
+    title: str
+    url: str
 
 
 class MissionPlan(CamelModel):
@@ -44,6 +60,10 @@ class DepartmentAnalysis(CamelModel):
     recommendation: str
     key_points: list[str] = Field(default_factory=list)
     risks: list[str] = Field(default_factory=list)
+    # Pre-mortem: assume it shipped and failed — the single most likely cause.
+    failure_mode: str | None = None
+    # The specific condition(s) under which a cautious/opposed seat flips to yes.
+    conditions: list[str] = Field(default_factory=list)
     budget_impact: str | None = None
     stance: Stance = "supportive"
     confidence: float = 0.7
@@ -51,19 +71,31 @@ class DepartmentAnalysis(CamelModel):
 
 class DebateArgument(CamelModel):
     argument: str
+    # The role key of the peer this turn is most directly addressing, if any.
+    responding_to: str | None = None
 
 
 class DebateResolution(CamelModel):
     resolution: str
 
 
+class DebateConvergence(CamelModel):
+    """CEO's round-2 checkpoint: has the boardroom converged, or does it need a closing round?"""
+
+    converged: bool = False
+    note: str = ""
+
+
 class DebatePosition(CamelModel):
+    round: int = 1
     speaker: str
+    responding_to: str | None = None
     argument: str
 
 
 class DebateRecord(CamelModel):
     topic: str
+    participants: list[str] = Field(default_factory=list)
     positions: list[DebatePosition] = Field(default_factory=list)
     resolution: str
 

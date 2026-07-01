@@ -3,8 +3,9 @@
 Runs as an in-process async task. Drives the full lifecycle, streaming every
 step as events (Postgres + bus → WebSocket):
 
-  plan (CEO) → 5 departments in parallel → one debate → CEO decision
-  → streamed executive report → human approval → memory saved.
+  plan (CEO) → 5 departments in parallel → full boardroom debate (up to 3
+  rounds) → CEO decision → streamed executive report → human approval → memory
+  saved.
 
 All reasoning goes through the AI provider (Gemma on Cerebras, or the mock when
 no key is set). Every model output is validated before it is emitted.
@@ -33,7 +34,9 @@ from app.services.ai.schemas import (
     ALL_ROLES,
     DEPARTMENTS,
     ROLE_LABELS,
+    ROLE_TEMPERATURE,
     DebateArgument,
+    DebateConvergence,
     DebatePosition,
     DebateRecord,
     DebateResolution,
@@ -56,6 +59,17 @@ def _now_iso() -> str:
     return datetime.now(UTC).isoformat()
 
 
+def _format_transcript(positions: list[DebatePosition]) -> str:
+    """Render the boardroom transcript so far as plain text for the next prompt."""
+    lines = []
+    for p in positions:
+        addressed = (
+            f" (to {ROLE_LABELS.get(p.responding_to, p.responding_to)})" if p.responding_to else ""
+        )
+        lines.append(f"[Round {p.round}] {ROLE_LABELS[p.speaker]}{addressed}: {p.argument}")
+    return "\n".join(lines)
+
+
 def launch(mission_id: uuid.UUID) -> None:
     """Start a mission run in the background."""
     task = asyncio.create_task(MissionOrchestrator(mission_id).run())
@@ -73,6 +87,12 @@ class MissionOrchestrator:
         self.channel = channel_for(str(mission_id))
         self._seq = 0
         self._mission: Mission | None = None
+        # Departments run in parallel (asyncio.gather) but share one DB session,
+        # which forbids concurrent operations. This serializes the seq counter
+        # and every persist so the parallel phase stays safe.
+        self._lock = asyncio.Lock()
+        # Live web research brief injected into every seat's reasoning (or None).
+        self._research_brief: str | None = None
 
     @property
     def mission(self) -> Mission:
@@ -81,30 +101,50 @@ class MissionOrchestrator:
 
     # -- event emission -----------------------------------------------------
     async def emit(self, type_: str, payload: dict[str, Any], *, persist: bool = True) -> None:
-        self._seq += 1
-        envelope: dict[str, Any] = {
-            "type": type_,
-            "missionId": str(self.mission_id),
-            "seq": self._seq,
-            "ts": _now_iso(),
-            "payload": payload,
-        }
-        if persist and self._mission is not None:
-            self.session.add(
-                Event(
-                    organization_id=self.mission.organization_id,
-                    mission_id=self.mission.id,
-                    type=type_,
-                    payload=envelope,
+        async with self._lock:
+            self._seq += 1
+            envelope: dict[str, Any] = {
+                "type": type_,
+                "missionId": str(self.mission_id),
+                "seq": self._seq,
+                "ts": _now_iso(),
+                "payload": payload,
+            }
+            if persist and self._mission is not None:
+                self.session.add(
+                    Event(
+                        organization_id=self.mission.organization_id,
+                        mission_id=self.mission.id,
+                        type=type_,
+                        payload=envelope,
+                    )
                 )
-            )
-            await self.session.commit()
+                await self.session.commit()
         await self.bus.publish(self.channel, envelope)
 
     async def _set_status(self, status: str) -> None:
         self.mission.status = status
         await self.session.commit()
         await self.emit("mission.status", {"status": status})
+
+    async def _gather_research(self, query: str) -> None:
+        """Best-effort live web research; grounds every seat. Never fails a mission."""
+        await self.emit("research.started", {"query": query}, persist=False)
+        try:
+            from app.services.research import research
+
+            brief = await research(query)
+        except Exception as exc:  # noqa: BLE001 - research must never break a run
+            logger.warning("research_error", error=str(exc)[:200])
+            brief = None
+        if brief is None:
+            await self.emit("research.completed", {"sources": [], "enabled": False})
+            return
+        self._research_brief = brief.brief
+        sources = [
+            {"title": s.title, "url": s.url, "tier": s.tier, "kind": s.kind} for s in brief.sources
+        ]
+        await self.emit("research.completed", {"sources": sources, "count": len(sources)})
 
     # -- main run -----------------------------------------------------------
     async def run(self) -> None:
@@ -147,10 +187,16 @@ class MissionOrchestrator:
         for role in ALL_ROLES:
             await self.emit("agent.waiting", {"role": role}, persist=False)
 
+        # 0) Live web research — grounds every seat in current, cited facts.
+        await self._gather_research(goal or title)
+
         # 1) CEO plans
         await self.emit("agent.thinking", {"role": "ceo", "phase": "planning"}, persist=False)
         plan = await generate_validated(
-            self.provider, MissionPlan, *prompts.planning_prompt(title, goal)
+            self.provider,
+            MissionPlan,
+            *prompts.planning_prompt(title, goal, self._research_brief),
+            temperature=ROLE_TEMPERATURE.get("ceo"),
         )
         mission.plan = plan.model_dump(by_alias=True)
         await self.session.commit()
@@ -163,8 +209,8 @@ class MissionOrchestrator:
         await self._set_status(ms.EXECUTING)
         analyses = await self._run_departments(title, goal, plan)
 
-        # 3) One debate (if a real conflict exists)
-        debate = await self._maybe_debate(title, goal, analyses)
+        # 3) Full boardroom debate — every department, up to 3 rounds
+        debate = await self._run_boardroom(title, goal, analyses)
 
         # 4) CEO decision
         decision = await self._decide(title, goal, analyses, debate)
@@ -172,7 +218,7 @@ class MissionOrchestrator:
         await self.session.commit()
 
         # 5) Streamed executive report
-        await self._stream_report(title, goal, decision)
+        await self._stream_report(title, goal, decision, debate)
 
         # 6) Human approval (with one optional revision round)
         decision, approval = await self._await_approval(title, goal, analyses, debate, decision)
@@ -188,11 +234,35 @@ class MissionOrchestrator:
             brief = plan.briefs.get(
                 dept, f"Analyze this mission from a {ROLE_LABELS[dept]} perspective."
             )
+
+            role_brief: str | None = None
+            try:
+                from app.services.knowledge.router import gather_for_role
+
+                role_research = await gather_for_role(dept, brief)
+            except Exception as exc:  # noqa: BLE001 - role research must never break a run
+                logger.warning("role_research_error", dept=dept, error=str(exc)[:200])
+                role_research = None
+            if role_research is not None:
+                role_brief = role_research.brief
+                role_sources = [
+                    {"title": s.title, "url": s.url, "tier": s.tier, "kind": s.kind}
+                    for s in role_research.sources
+                ]
+                await self.emit(
+                    "research.role.completed",
+                    {"role": dept, "sources": role_sources, "count": len(role_sources)},
+                    persist=False,
+                )
+
             try:
                 analysis = await generate_validated(
                     self.provider,
                     DepartmentAnalysis,
-                    *prompts.department_prompt(dept, title, goal, brief),
+                    *prompts.department_prompt(
+                        dept, title, goal, brief, self._research_brief, role_brief
+                    ),
+                    temperature=ROLE_TEMPERATURE.get(dept),
                 )
             except Exception as exc:  # noqa: BLE001 - one bad dept must not kill the mission
                 logger.warning("department_fallback", dept=dept, error=str(exc)[:200])
@@ -209,63 +279,132 @@ class MissionOrchestrator:
         results = await asyncio.gather(*(run_one(d) for d in DEPARTMENTS))
         return dict(results)
 
-    async def _maybe_debate(
+    async def _run_boardroom(
         self, title: str, goal: str, analyses: dict[str, DepartmentAnalysis]
-    ) -> DebateRecord | None:
-        opposed = [d for d in DEPARTMENTS if analyses[d].stance == "opposed"]
-        cautious = [d for d in DEPARTMENTS if analyses[d].stance == "cautious"]
-        supportive = [d for d in DEPARTMENTS if analyses[d].stance == "supportive"]
-        # Prefer a true opponent; fall back to a cautious voice so a meaningful
-        # debate reliably occurs even when no department is outright opposed.
-        challengers = opposed or cautious
-        if not challengers or not supportive:
-            return None
+    ) -> DebateRecord:
+        """Full boardroom debate: all 5 departments, up to 3 rounds.
 
-        challenger, proposer = challengers[0], supportive[0]
+        Round 1 (openings) and round 2 (rebuttals) always run; round 3
+        (closing) only runs if the CEO's round-2 convergence check says the
+        team hasn't settled yet. Every round runs in parallel across all
+        participants, same concurrency pattern as ``_run_departments``.
+        """
+        participants = list(DEPARTMENTS)
         await self._set_status(ms.DEBATING)
+
+        stance_counts = {"opposed": 0, "cautious": 0, "supportive": 0}
+        for d in participants:
+            stance_counts[analyses[d].stance] = stance_counts.get(analyses[d].stance, 0) + 1
         topic = (
-            f"{ROLE_LABELS[proposer]} wants to move boldly; "
-            f"{ROLE_LABELS[challenger]} has reservations on cost/risk."
+            f"Full boardroom review — {stance_counts['opposed']} opposed, "
+            f"{stance_counts['cautious']} cautious, {stance_counts['supportive']} supportive."
         )
         await self.emit(
             "debate.opened",
             {
                 "topic": topic,
-                "participants": [challenger, proposer],
-                "labels": [ROLE_LABELS[challenger], ROLE_LABELS[proposer]],
+                "participants": participants,
+                "labels": [ROLE_LABELS[d] for d in participants],
             },
         )
 
-        positions: list[DebatePosition] = []
-        for speaker, opponent in ((challenger, proposer), (proposer, challenger)):
-            await self.emit("agent.thinking", {"role": speaker, "phase": "debate"}, persist=False)
+        transcript: list[DebatePosition] = []
+
+        async def speak(dept: str, round_no: int, prompt: tuple[str, str]) -> DebatePosition:
+            await self.emit("agent.thinking", {"role": dept, "phase": "debate"}, persist=False)
             arg = await generate_validated(
-                self.provider,
-                DebateArgument,
-                *prompts.debate_argument_prompt(
-                    speaker,
-                    title,
-                    goal,
-                    analyses[speaker].recommendation,
-                    opponent,
-                    analyses[opponent].recommendation,
-                ),
+                self.provider, DebateArgument, *prompt, temperature=ROLE_TEMPERATURE.get(dept)
             )
-            positions.append(DebatePosition(speaker=speaker, argument=arg.argument))
+            pos = DebatePosition(
+                round=round_no, speaker=dept, responding_to=arg.responding_to, argument=arg.argument
+            )
             await self.emit(
                 "debate.turn",
-                {"speaker": speaker, "label": ROLE_LABELS[speaker], "argument": arg.argument},
+                {
+                    "round": round_no,
+                    "speaker": dept,
+                    "label": ROLE_LABELS[dept],
+                    "respondingTo": arg.responding_to,
+                    "argument": arg.argument,
+                },
             )
+            # Restore the department card to its completed analysis — while
+            # speaking it's flipped to "thinking", otherwise it'd stay stuck.
+            await self.emit(
+                "agent.completed",
+                {"role": dept, "output": analyses[dept].model_dump(by_alias=True)},
+                persist=False,
+            )
+            return pos
 
-        positions_text = "\n".join(f"{ROLE_LABELS[p.speaker]}: {p.argument}" for p in positions)
+        # Round 1 — openings, each dept aware of every peer's stance/headline.
+        peers_summary = "\n".join(
+            f"{ROLE_LABELS[d]} ({analyses[d].stance}): "
+            f"{analyses[d].headline} — {analyses[d].recommendation}"
+            for d in participants
+        )
+        round1 = await asyncio.gather(
+            *(
+                speak(
+                    d,
+                    1,
+                    prompts.debate_opening_prompt(
+                        d, title, goal, analyses[d].recommendation, peers_summary
+                    ),
+                )
+                for d in participants
+            )
+        )
+        transcript.extend(round1)
+        await self.emit("debate.round.completed", {"round": 1}, persist=False)
+
+        # Round 2 — rebuttals, given the full transcript so far.
+        transcript_so_far = _format_transcript(transcript)
+        round2 = await asyncio.gather(
+            *(
+                speak(d, 2, prompts.debate_rebuttal_prompt(d, title, goal, transcript_so_far))
+                for d in participants
+            )
+        )
+        transcript.extend(round2)
+        await self.emit("debate.round.completed", {"round": 2}, persist=False)
+
+        # CEO checkpoint — converged, or does the boardroom need a closing round?
+        await self.emit("agent.thinking", {"role": "ceo", "phase": "mediating"}, persist=False)
+        convergence = await generate_validated(
+            self.provider,
+            DebateConvergence,
+            *prompts.debate_convergence_prompt(title, goal, _format_transcript(transcript)),
+            temperature=ROLE_TEMPERATURE.get("ceo"),
+        )
+
+        if not convergence.converged:
+            round3 = await asyncio.gather(
+                *(
+                    speak(
+                        d,
+                        3,
+                        prompts.debate_rebuttal_prompt(
+                            d, title, goal, _format_transcript(transcript), closing=True
+                        ),
+                    )
+                    for d in participants
+                )
+            )
+            transcript.extend(round3)
+            await self.emit("debate.round.completed", {"round": 3}, persist=False)
+
         await self.emit("agent.thinking", {"role": "ceo", "phase": "mediating"}, persist=False)
         res = await generate_validated(
             self.provider,
             DebateResolution,
-            *prompts.debate_resolution_prompt(title, goal, topic, positions_text),
+            *prompts.debate_resolution_prompt(title, goal, topic, _format_transcript(transcript)),
+            temperature=ROLE_TEMPERATURE.get("ceo"),
         )
         await self.emit("debate.resolved", {"resolution": res.resolution})
-        return DebateRecord(topic=topic, positions=positions, resolution=res.resolution)
+        return DebateRecord(
+            topic=topic, participants=participants, positions=transcript, resolution=res.resolution
+        )
 
     async def _decide(
         self,
@@ -290,6 +429,7 @@ class MissionOrchestrator:
             self.provider,
             FinalDecision,
             *prompts.decision_prompt(title, goal, analyses_text, debate_text),
+            temperature=ROLE_TEMPERATURE.get("ceo"),
         )
         await self.emit(
             "decision.made",
@@ -301,9 +441,19 @@ class MissionOrchestrator:
         )
         return decision
 
-    async def _stream_report(self, title: str, goal: str, decision: FinalDecision) -> None:
+    async def _stream_report(
+        self, title: str, goal: str, decision: FinalDecision, debate: DebateRecord | None
+    ) -> None:
         await self.emit("report.streaming", {}, persist=False)
-        system, user = prompts.report_prompt(title, goal, decision.decision)
+        system, user = prompts.report_prompt(
+            title,
+            goal,
+            decision.decision,
+            decision.rationale,
+            decision.approved_budget,
+            decision.next_steps,
+            debate.resolution if debate else None,
+        )
         buffer = ""
         full = ""
         async for chunk in self.provider.stream_text(system, user):
@@ -360,7 +510,7 @@ class MissionOrchestrator:
                 )
                 self.mission.final_decision = decision.model_dump(by_alias=True)
                 await self.session.commit()
-                await self._stream_report(title, goal, decision)
+                await self._stream_report(title, goal, decision, debate)
                 continue
             return decision, {"status": "approved", "note": note}
 

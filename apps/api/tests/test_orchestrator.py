@@ -33,7 +33,17 @@ class FakeSession:
         pass
 
 
-async def test_full_mission_lifecycle() -> None:
+async def test_full_mission_lifecycle(monkeypatch: Any) -> None:
+    # Keep the test hermetic: no live web research (no network, deterministic).
+    async def _no_research(_query: str) -> None:
+        return None
+
+    async def _no_role_research(_role: str, _query: str) -> None:
+        return None
+
+    monkeypatch.setattr("app.services.research.research", _no_research)
+    monkeypatch.setattr("app.services.knowledge.router.gather_for_role", _no_role_research)
+
     mission_id = uuid.uuid4()
     orch = MissionOrchestrator(mission_id)
     orch.session = FakeSession()  # type: ignore[assignment]
@@ -76,9 +86,21 @@ async def test_full_mission_lifecycle() -> None:
     # Every department reported.
     completed_roles = {p["role"] for t, p in events if t == "agent.completed" and "role" in p}
     assert {"ceo", "cto", "finance", "marketing", "legal", "research"} <= completed_roles
-    # The debate happened and resolved.
-    assert "debate.opened" in types_
+
+    # The full boardroom debated: all 5 departments, every time.
+    opened = next(p for t, p in events if t == "debate.opened")
+    assert set(opened["participants"]) == {"cto", "finance", "marketing", "legal", "research"}
     assert "debate.resolved" in types_
+
+    # Two rounds always run (opening + rebuttal); the mock always converges,
+    # so the closing round is skipped — 5 participants x 2 rounds.
+    turn_events = [p for t, p in events if t == "debate.turn"]
+    assert len(turn_events) == 10
+    turn_speakers = {p["speaker"] for p in turn_events}
+    assert turn_speakers == {"cto", "finance", "marketing", "legal", "research"}
+    assert {p["round"] for p in turn_events} == {1, 2}
+    round_completions = [p["round"] for t, p in events if t == "debate.round.completed"]
+    assert round_completions == [1, 2]
     # A decision was made, report produced, checkpoint resolved, memory saved, done.
     assert "decision.made" in types_
     assert "report.ready" in types_
