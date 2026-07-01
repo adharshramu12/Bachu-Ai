@@ -3,11 +3,11 @@ from __future__ import annotations
 import uuid
 
 from sqlalchemy import ForeignKey, String, Text, text
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 from app.db.mixins import SoftDeleteMixin, TimestampMixin, UUIDPrimaryKeyMixin, org_fk_column
+from app.db.types import GUID
 
 
 class Memory(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
@@ -22,7 +22,7 @@ class Memory(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
 
     organization_id: Mapped[uuid.UUID] = org_fk_column()
     mission_id: Mapped[uuid.UUID | None] = mapped_column(
-        PG_UUID(as_uuid=True),
+        GUID,
         ForeignKey("missions.id", ondelete="SET NULL"),
         nullable=True,
         index=True,

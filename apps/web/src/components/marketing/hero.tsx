@@ -39,7 +39,7 @@ export function Hero() {
         className="mt-5 max-w-xl text-pretty text-base text-muted-foreground sm:text-lg"
       >
         BACHU lets you create intelligent organizations that plan, collaborate, debate, decide, and
-        remember — running live on Gemma 4 + Cerebras.
+        remember — running live on your model of choice, local or cloud.
       </motion.p>
 
       <motion.div

@@ -29,6 +29,10 @@ async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         version=settings.version,
         environment=settings.environment,
     )
+    # Local SQLite: create the schema on first boot (zero-setup). No-op on Postgres.
+    from app.db.session import init_db
+
+    await init_db()
     yield
     # Lazily-imported to avoid opening the engine at module import time.
     from app.db.session import dispose_engine
@@ -64,17 +68,24 @@ def create_app() -> FastAPI:
     app.include_router(api_router)
     app.include_router(ws_router)
 
-    @app.get("/", tags=["meta"])
-    async def root() -> dict[str, object]:
-        return {
-            "ok": True,
-            "data": {
-                "service": settings.service_name,
-                "version": settings.version,
-                "docs": "/docs",
-                "health": "/api/v1/health",
-            },
-        }
+    # Serve the exported web UI from this process (single-binary desktop build).
+    # When a bundled UI is present, "/" is the app; otherwise expose a small
+    # JSON index for the split dev/deploy setup.
+    from app.web_static import mount_frontend
+
+    if not mount_frontend(app):
+
+        @app.get("/", tags=["meta"])
+        async def root() -> dict[str, object]:
+            return {
+                "ok": True,
+                "data": {
+                    "service": settings.service_name,
+                    "version": settings.version,
+                    "docs": "/docs",
+                    "health": "/api/v1/health",
+                },
+            }
 
     return app
 

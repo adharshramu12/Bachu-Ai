@@ -3,13 +3,12 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from sqlalchemy import ForeignKey, String, text
-from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID
+from sqlalchemy import ForeignKey, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 from app.db.mixins import SoftDeleteMixin, TimestampMixin, UUIDPrimaryKeyMixin, org_fk_column
+from app.db.types import GUID, JSONType
 
 
 class KnowledgeNode(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
@@ -21,9 +20,7 @@ class KnowledgeNode(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
     organization_id: Mapped[uuid.UUID] = org_fk_column()
     type: Mapped[str] = mapped_column(String(80), nullable=False, index=True)
     label: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    props: Mapped[dict[str, Any]] = mapped_column(
-        JSONB, nullable=False, server_default=text("'{}'::jsonb")
-    )
+    props: Mapped[dict[str, Any]] = mapped_column(JSONType, nullable=False, default=dict)
 
 
 class KnowledgeEdge(Base, UUIDPrimaryKeyMixin, TimestampMixin):
@@ -33,18 +30,16 @@ class KnowledgeEdge(Base, UUIDPrimaryKeyMixin, TimestampMixin):
 
     organization_id: Mapped[uuid.UUID] = org_fk_column()
     src_id: Mapped[uuid.UUID] = mapped_column(
-        PG_UUID(as_uuid=True),
+        GUID,
         ForeignKey("knowledge_nodes.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     dst_id: Mapped[uuid.UUID] = mapped_column(
-        PG_UUID(as_uuid=True),
+        GUID,
         ForeignKey("knowledge_nodes.id", ondelete="CASCADE"),
         nullable=False,
         index=True,
     )
     type: Mapped[str] = mapped_column(String(80), nullable=False)
-    props: Mapped[dict[str, Any]] = mapped_column(
-        JSONB, nullable=False, server_default=text("'{}'::jsonb")
-    )
+    props: Mapped[dict[str, Any]] = mapped_column(JSONType, nullable=False, default=dict)

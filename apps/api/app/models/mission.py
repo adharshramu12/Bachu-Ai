@@ -4,11 +4,11 @@ import uuid
 from typing import Any
 
 from sqlalchemy import String, Text, text
-from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 from app.db.mixins import SoftDeleteMixin, TimestampMixin, UUIDPrimaryKeyMixin, org_fk_column
+from app.db.types import JSONType
 
 
 class Mission(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
@@ -27,8 +27,8 @@ class Mission(Base, UUIDPrimaryKeyMixin, TimestampMixin, SoftDeleteMixin):
     )
 
     # --- run results (populated by the orchestrator) ----------------------
-    plan: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
-    final_decision: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)
+    plan: Mapped[dict[str, Any] | None] = mapped_column(JSONType, nullable=True)
+    final_decision: Mapped[dict[str, Any] | None] = mapped_column(JSONType, nullable=True)
     executive_summary: Mapped[str | None] = mapped_column(Text, nullable=True)
     approval_status: Mapped[str | None] = mapped_column(String(32), nullable=True)
     approval_note: Mapped[str | None] = mapped_column(Text, nullable=True)

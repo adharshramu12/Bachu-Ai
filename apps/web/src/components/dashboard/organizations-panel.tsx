@@ -17,7 +17,7 @@ export function OrganizationsPanel() {
       <CardHeader>
         <CardTitle className="text-base">Organizations</CardTitle>
         <CardDescription>
-          Create an organization. Departments, missions, and intelligence arrive in the AI phase.
+          Create an organization, then open it and give it a mission to run.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
@@ -45,7 +45,7 @@ export function OrganizationsPanel() {
             {data.map((org) => (
               <li key={org.id}>
                 <Link
-                  href={`/organizations/${org.id}`}
+                  href={`/organization?id=${org.id}`}
                   className="flex items-center justify-between p-3 transition-colors hover:bg-accent/50"
                 >
                   <div className="flex items-center gap-3">

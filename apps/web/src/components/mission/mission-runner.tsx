@@ -11,9 +11,10 @@ import { StatusDot } from "@/components/shell/status-dot";
 import { useMission, useApproval, useStartMission } from "@/hooks/use-missions";
 import { useMissionStream } from "@/hooks/use-mission-stream";
 import { DepartmentCard } from "./department-card";
-import { DebatePanel } from "./debate-panel";
+import { BoardroomPanel } from "./boardroom-panel";
 import { ApprovalBar } from "./approval-bar";
 import { ReportPanel } from "./report-panel";
+import { ResearchPanel } from "./research-panel";
 
 const RUNNING = new Set([
   "queued",
@@ -47,12 +48,18 @@ export function MissionRunner({ missionId }: { missionId: string }) {
     ? "Run again"
     : "Start mission";
 
-  const providerLabel =
-    state.provider === "cerebras"
-      ? "Gemma 4 · Cerebras"
-      : state.provider === "mock"
-        ? "Demo mode (no API key)"
-        : null;
+  const providerLabels: Record<string, string> = {
+    ollama: "Ollama (local)",
+    nvidia: "NVIDIA NIM",
+    openrouter: "OpenRouter",
+    openai: "OpenAI",
+    anthropic: "Claude",
+    cerebras: "Cerebras",
+    mock: "Demo mode (no AI key)",
+  };
+  const providerLabel = state.provider
+    ? (providerLabels[state.provider] ?? state.provider)
+    : null;
 
   return (
     <div className="space-y-6">
@@ -105,6 +112,8 @@ export function MissionRunner({ missionId }: { missionId: string }) {
         </Card>
       ) : null}
 
+      {state.research ? <ResearchPanel research={state.research} /> : null}
+
       {state.plan?.summary ? (
         <Card className="bg-card/50">
           <CardContent className="p-4">
@@ -120,12 +129,17 @@ export function MissionRunner({ missionId }: { missionId: string }) {
       {started ? (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {ROLE_ORDER.map((role) => (
-            <DepartmentCard key={role} role={role} runtime={state.roles[role]} />
+            <DepartmentCard
+              key={role}
+              role={role}
+              runtime={state.roles[role]}
+              research={state.roleResearch[role]}
+            />
           ))}
         </div>
       ) : null}
 
-      {state.debate ? <DebatePanel debate={state.debate} /> : null}
+      {state.debate ? <BoardroomPanel debate={state.debate} roles={state.roles} /> : null}
 
       {state.checkpoint ? (
         <ApprovalBar

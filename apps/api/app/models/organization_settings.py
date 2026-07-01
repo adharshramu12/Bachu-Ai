@@ -3,13 +3,12 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from sqlalchemy import ForeignKey, text
-from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID
+from sqlalchemy import ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.db.base import Base
 from app.db.mixins import TimestampMixin, UUIDPrimaryKeyMixin
+from app.db.types import GUID, JSONType
 
 
 class OrganizationSettings(Base, UUIDPrimaryKeyMixin, TimestampMixin):
@@ -19,12 +18,10 @@ class OrganizationSettings(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     __tablename__ = "organization_settings"
 
     organization_id: Mapped[uuid.UUID] = mapped_column(
-        PG_UUID(as_uuid=True),
+        GUID,
         ForeignKey("organizations.id", ondelete="CASCADE"),
         unique=True,
         index=True,
         nullable=False,
     )
-    settings: Mapped[dict[str, Any]] = mapped_column(
-        JSONB, nullable=False, server_default=text("'{}'::jsonb")
-    )
+    settings: Mapped[dict[str, Any]] = mapped_column(JSONType, nullable=False, default=dict)

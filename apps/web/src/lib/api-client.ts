@@ -8,6 +8,9 @@
  */
 import { apiRoutes, DEFAULT_REQUEST_TIMEOUT_MS, missionWsPath } from "@bachu/shared";
 import type {
+  AIConfig,
+  AIConfigUpdate,
+  AITestResult,
   ApiResponse,
   ApprovalInput,
   CreateMissionInput,
@@ -109,6 +112,16 @@ export const apiClient = {
       body: JSON.stringify(input),
     }),
   getTimeline: (missionId: string) => request<MissionEvent[]>(apiRoutes.missionTimeline(missionId)),
+
+  // AI provider settings
+  getAiConfig: () => request<AIConfig>(apiRoutes.aiConfig),
+  updateAiConfig: (input: AIConfigUpdate) =>
+    request<AIConfig>(apiRoutes.aiConfig, { method: "PUT", body: JSON.stringify(input) }),
+  testAiConfig: (input?: AIConfigUpdate) =>
+    request<AITestResult>(apiRoutes.aiConfigTest, {
+      method: "POST",
+      body: JSON.stringify(input ?? {}),
+    }),
 };
 
 /** Build the absolute WebSocket URL for a mission stream from the API base URL. */

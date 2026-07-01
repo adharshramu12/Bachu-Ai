@@ -16,12 +16,12 @@ const pillars = [
   {
     icon: MessagesSquare,
     title: "Collaborate & debate",
-    body: "Departments reason in parallel and debate to a decision — streamed live on Cerebras.",
+    body: "Departments reason in parallel and debate to a decision — streamed live, step by step.",
   },
   {
     icon: Brain,
     title: "Remember",
-    body: "Each mission's decision and report are saved as organizational memory in Supabase.",
+    body: "Each mission's decision and report are saved as organizational memory the org reuses.",
   },
   {
     icon: GitBranch,
@@ -66,7 +66,7 @@ export default function LandingPage() {
       </main>
 
       <footer className="relative mx-auto max-w-6xl px-6 py-8 text-xs text-muted-foreground">
-        BACHU · Built for the Cerebras × Google Gemma 4 hackathon.
+        BACHU · Open-source · The First Living Organization Platform.
       </footer>
     </div>
   );

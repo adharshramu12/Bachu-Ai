@@ -14,5 +14,5 @@ export const navItems: NavItem[] = [
   { label: "Dashboard", href: "/dashboard", icon: LayoutDashboard, enabled: true },
   { label: "Missions", href: "/dashboard", icon: Rocket, enabled: false, hint: "In org" },
   { label: "Knowledge", href: "/dashboard", icon: Brain, enabled: false, hint: "Soon" },
-  { label: "Settings", href: "/dashboard", icon: Settings, enabled: false, hint: "Soon" },
+  { label: "Settings", href: "/settings", icon: Settings, enabled: true },
 ];

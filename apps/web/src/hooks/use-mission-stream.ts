@@ -8,6 +8,7 @@ import {
   type FinalDecision,
   type MissionEvent,
   type MissionPlan,
+  type ResearchSource,
   ROLE_ORDER,
   type Role,
 } from "@bachu/types";
@@ -21,17 +22,32 @@ export interface RoleRuntime {
 }
 
 export interface DebateTurn {
+  round: number;
   speaker: string;
   label: string;
+  respondingTo?: string | null;
   argument: string;
+}
+
+export interface RoleResearch {
+  sources: ResearchSource[];
+  count: number;
 }
 
 export interface MissionRunState {
   status: string | null;
   provider: string | null;
+  research: { sources: ResearchSource[]; done: boolean } | null;
+  roleResearch: Partial<Record<Role, RoleResearch>>;
   roles: Record<Role, RoleRuntime>;
   plan: MissionPlan | null;
-  debate: { topic: string; turns: DebateTurn[]; resolution: string | null } | null;
+  debate: {
+    topic: string;
+    participants: string[];
+    labels: string[];
+    turns: DebateTurn[];
+    resolution: string | null;
+  } | null;
   decision: FinalDecision | null;
   report: string;
   reportStreaming: boolean;
@@ -48,6 +64,8 @@ function initialState(): MissionRunState {
   return {
     status: null,
     provider: null,
+    research: null,
+    roleResearch: {},
     roles,
     plan: null,
     debate: null,
@@ -71,11 +89,31 @@ function apply(state: MissionRunState, event: MissionEvent): MissionRunState {
   };
 
   switch (event.type) {
-    case "mission.started":
-      next.provider = (p.provider as string) ?? null;
-      break;
+    case "mission.started": {
+      // A new run is beginning — reset so a re-run ("Run again") never shows
+      // stale cards, a leftover "completed" badge, or an old approval bar.
+      const fresh = initialState();
+      fresh.provider = (p.provider as string) ?? null;
+      fresh.status = "queued";
+      return fresh;
+    }
     case "mission.status":
       next.status = (p.status as string) ?? next.status;
+      break;
+    case "research.started":
+      next.research = { sources: [], done: false };
+      break;
+    case "research.completed":
+      next.research = { sources: (p.sources as ResearchSource[]) ?? [], done: true };
+      break;
+    case "research.role.completed":
+      next.roleResearch = {
+        ...next.roleResearch,
+        [p.role as Role]: {
+          sources: (p.sources as ResearchSource[]) ?? [],
+          count: (p.count as number) ?? 0,
+        },
+      };
       break;
     case "agent.waiting":
       setRole(p.role as Role, { state: "waiting" });
@@ -93,7 +131,13 @@ function apply(state: MissionRunState, event: MissionEvent): MissionRunState {
       break;
     }
     case "debate.opened":
-      next.debate = { topic: p.topic as string, turns: [], resolution: null };
+      next.debate = {
+        topic: p.topic as string,
+        participants: (p.participants as string[]) ?? [],
+        labels: (p.labels as string[]) ?? [],
+        turns: [],
+        resolution: null,
+      };
       break;
     case "debate.turn":
       if (next.debate) {
@@ -102,8 +146,10 @@ function apply(state: MissionRunState, event: MissionEvent): MissionRunState {
           turns: [
             ...next.debate.turns,
             {
+              round: (p.round as number) ?? 1,
               speaker: p.speaker as string,
               label: p.label as string,
+              respondingTo: (p.respondingTo as string | null) ?? null,
               argument: p.argument as string,
             },
           ],

@@ -68,3 +68,37 @@ export interface ApprovalInput {
   action: "approve" | "reject" | "revise";
   note?: string | null;
 }
+
+// ---- AI provider settings --------------------------------------------------
+
+export interface AIProviderInfo {
+  id: string;
+  label: string;
+  requiresKey: boolean;
+  defaultModel: string;
+  notes: string;
+  hasKey: boolean;
+}
+
+export interface AIConfig {
+  /** The provider the user selected. */
+  provider: string;
+  /** The effective model for that selection. */
+  model: string;
+  /** The provider actually running (falls back to "mock" if unusable). */
+  active: string;
+  activeLabel: string;
+  providers: AIProviderInfo[];
+}
+
+export interface AIConfigUpdate {
+  provider: string;
+  model?: string | null;
+  apiKey?: string | null;
+}
+
+export interface AITestResult {
+  ok: boolean;
+  provider: string;
+  detail: string;
+}
